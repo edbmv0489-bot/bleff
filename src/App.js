@@ -211,16 +211,11 @@ export default function App() {
     }
   }, [salaId, fetchJugadores, fetchDefiniciones, fetchVotos])
 
-  // Shuffle options when entering vote phase
+  // Sync shuffled options from Supabase (single source of truth)
   useEffect(() => {
-    if (sala?.fase === 'vote' && definiciones.length > 0) {
-      const rondaDefs = definiciones.filter(d => d.ronda === sala.ronda)
-      if (rondaDefs.length > 0 && shuffledOpts.length === 0) {
-        const opts = [
-          ...rondaDefs,
-          { id: '__real__', autor: '__real__', texto: sala.definicion_real, tipo: 'real', ronda: sala.ronda }
-        ]
-        setShuffledOpts(shuffle(opts))
+    if (sala?.fase === 'vote') {
+      if (sala.opciones_orden && sala.opciones_orden.length > 0) {
+        setShuffledOpts(sala.opciones_orden)
       }
     }
     if (sala?.fase === 'launch') {
@@ -235,7 +230,7 @@ export default function App() {
       setRoundPts({})
       bankRef.current = shuffle(WORD_BANK).slice(0, 6)
     }
-  }, [sala?.fase, sala?.ronda, definiciones])
+  }, [sala?.fase, sala?.ronda, sala?.opciones_orden])
 
   // ── AUTO-REDIRECT based on sala.fase ─────────────────────
   useEffect(() => {
@@ -314,11 +309,20 @@ export default function App() {
 
   async function compilarLista() {
     if (!lanzDef.trim()) { setError('Escribe tu definición inventada'); return }
+    // Insert lanzador's own invented def if not already there
     const existing = definiciones.find(d => d.autor === myName && d.ronda === sala.ronda && d.tipo === 'inventada')
+    let allDefs = [...definiciones.filter(d => d.ronda === sala.ronda && d.tipo === 'inventada')]
     if (!existing) {
-      await supabase.from('definiciones').insert({ sala_id: salaId, ronda: sala.ronda, autor: myName, texto: lanzDef.trim(), tipo: 'inventada' })
+      const { data: newDef } = await supabase.from('definiciones').insert({ sala_id: salaId, ronda: sala.ronda, autor: myName, texto: lanzDef.trim(), tipo: 'inventada' }).select().single()
+      if (newDef) allDefs.push(newDef)
     }
-    await supabase.from('salas').update({ fase: 'vote' }).eq('id', salaId)
+    // Build shuffled options and save to Supabase so all devices see same order
+    const opts = [
+      ...allDefs,
+      { id: '__real__', autor: '__real__', texto: sala.definicion_real, tipo: 'real', ronda: sala.ronda }
+    ]
+    const shuffled = shuffle(opts)
+    await supabase.from('salas').update({ fase: 'vote', opciones_orden: shuffled }).eq('id', salaId)
     setLanzDef('')
   }
 
@@ -329,10 +333,13 @@ export default function App() {
   }
 
   async function revelarResultados() {
-    // Calculate points
-    const rondaVotos = votos.filter(v => v.ronda === sala.ronda)
-    const rondaDefs = definiciones.filter(d => d.ronda === sala.ronda)
-    const realOpt = { id: '__real__', autor: '__real__', texto: sala.definicion_real }
+    // Use opciones_orden from Supabase as source of truth
+    const opts = sala.opciones_orden || []
+    const rondaVotosAll = votos.filter(v => v.ronda === sala.ronda)
+    // Deduplicate votes: keep only last vote per voter
+    const votosMap = {}
+    rondaVotosAll.forEach(v => { votosMap[v.votante] = v })
+    const rondaVotos = Object.values(votosMap)
     const nonLanzVotos = rondaVotos.filter(v => v.votante !== sala.lanzador)
 
     const pts = {}
@@ -343,10 +350,10 @@ export default function App() {
       if (v.definicion_id === '__real__') { pts[v.votante] = (pts[v.votante] || 0) + 3; correct++ }
     })
 
-    rondaDefs.forEach(def => {
-      if (def.autor === sala.lanzador) return
-      const votesForThis = nonLanzVotos.filter(v => v.definicion_id === def.id).length
-      if (votesForThis > 0) pts[def.autor] = (pts[def.autor] || 0) + votesForThis
+    opts.forEach(opt => {
+      if (opt.tipo !== 'inventada' || opt.autor === sala.lanzador) return
+      const votesForThis = nonLanzVotos.filter(v => v.definicion_id === opt.id).length
+      if (votesForThis > 0) pts[opt.autor] = (pts[opt.autor] || 0) + votesForThis
     })
 
     if (correct > 0 && correct < nonLanzVotos.length) pts[sala.lanzador] = (pts[sala.lanzador] || 0) + 3
@@ -385,7 +392,9 @@ export default function App() {
   const rondaVotos = votos.filter(v => v.ronda === sala?.ronda)
   const nonLanzJugadores = jugadores.filter(j => j.nombre !== sala?.lanzador)
   const allDefsIn = nonLanzJugadores.every(j => rondaDefs.find(d => d.autor === j.nombre))
-  const allVotesIn = nonLanzJugadores.every(j => rondaVotos.find(v => v.votante === j.nombre))
+  // Count unique voters (avoid duplicates)
+  const uniqueVoters = [...new Set(rondaVotos.map(v => v.votante))]
+  const allVotesIn = nonLanzJugadores.every(j => uniqueVoters.includes(j.nombre))
   const myVoteRecord = rondaVotos.find(v => v.votante === myName)
   const medals = ['🥇', '🥈', '🥉']
 
