@@ -174,9 +174,7 @@ export default function App() {
 
     const salaSub = supabase.channel(`sala-${salaId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'salas', filter: `id=eq.${salaId}` },
-        payload => {
-          if (payload.new) setSala(payload.new)
-        })
+        payload => { if (payload.new) setSala(payload.new) })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'jugadores', filter: `sala_id=eq.${salaId}` },
         () => fetchJugadores())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'definiciones', filter: `sala_id=eq.${salaId}` },
@@ -185,7 +183,18 @@ export default function App() {
         () => fetchVotos())
       .subscribe()
 
-    return () => supabase.removeChannel(salaSub)
+    // Polling fallback every 3s to catch missed realtime events
+    const poll = setInterval(() => {
+      fetchVotos()
+      fetchDefiniciones()
+      supabase.from('salas').select('*').eq('id', salaId).single()
+        .then(({ data }) => { if (data) setSala(data) })
+    }, 3000)
+
+    return () => {
+      supabase.removeChannel(salaSub)
+      clearInterval(poll)
+    }
   }, [salaId])
 
   const fetchJugadores = useCallback(async () => {
@@ -394,7 +403,7 @@ export default function App() {
   const allDefsIn = nonLanzJugadores.every(j => rondaDefs.find(d => d.autor === j.nombre))
   // Count unique voters (avoid duplicates)
   const uniqueVoters = [...new Set(rondaVotos.map(v => v.votante))]
-  const allVotesIn = nonLanzJugadores.every(j => uniqueVoters.includes(j.nombre))
+  const allVotesIn = nonLanzJugadores.length > 0 && nonLanzJugadores.every(j => uniqueVoters.includes(j.nombre))
   const myVoteRecord = rondaVotos.find(v => v.votante === myName)
   const medals = ['🥇', '🥈', '🥉']
 
