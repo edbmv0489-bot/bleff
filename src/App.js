@@ -237,6 +237,15 @@ export default function App() {
     }
   }, [sala?.fase, sala?.ronda, definiciones])
 
+  // ── AUTO-REDIRECT based on sala.fase ─────────────────────
+  useEffect(() => {
+    if (!sala) return
+    const fase = sala.fase
+    if (fase === 'lobby' && view !== 'lobby') setView('lobby')
+    if ((fase === 'launch' || fase === 'invent' || fase === 'vote' || fase === 'results') && view !== 'game') setView('game')
+    if (fase === 'final') setView('final')
+  }, [sala?.fase])
+
   // Check if I already voted
   useEffect(() => {
     const myVote = votos.find(v => v.votante === myName && v.ronda === sala?.ronda)
@@ -279,7 +288,7 @@ export default function App() {
     setSalaId(code)
     setSala(salaData)
     setLoading(false)
-    setView(salaData.fase === 'lobby' ? 'lobby' : 'game')
+    const f = salaData.fase; if (f === 'lobby') setView('lobby'); else if (f === 'final') setView('final'); else setView('game')
   }
 
   async function iniciarPartida() {
