@@ -23,6 +23,59 @@ const WORD_BANK = [
   { word: 'Rupestre', def: 'Relativo a las rocas; se dice especialmente del arte prehistórico' },
   { word: 'Cismático', def: 'Que causa o promueve cisma; que se aparta de la unidad de un grupo' },
   { word: 'Lóbrego', def: 'Oscuro, tenebroso, triste y melancólico' },
+  { word: 'Magnánimo', def: 'Que tiene grandeza de ánimo y es generoso con los demás' },
+  { word: 'Pérfido', def: 'Que falta a la fe o traiciona la confianza de alguien' },
+  { word: 'Acerbo', def: 'Áspero al gusto; también cruel o despiadado' },
+  { word: 'Bisoño', def: 'Nuevo e inexperto en cualquier arte u oficio' },
+  { word: 'Cáustico', def: 'Que quema o destruye; también mordaz e hiriente en el trato' },
+  { word: 'Diatribe', def: 'Discurso o escrito violento e injurioso contra alguien o algo' },
+  { word: 'Efímero', def: 'Que dura un día; pasajero, de corta duración' },
+  { word: 'Fútil', def: 'De poca importancia o valor; frívolo y sin sustancia' },
+  { word: 'Gregario', def: 'Que sigue siempre las ideas o iniciativas ajenas sin criterio propio' },
+  { word: 'Huraño', def: 'Que huye y se esconde de las gentes; poco sociable' },
+  { word: 'Insigne', def: 'Célebre, famoso; notable, señalado' },
+  { word: 'Jactancioso', def: 'Que alardea o presume excesivamente de sus propias cualidades' },
+  { word: 'Lacerante', def: 'Que produce un dolor intenso, físico o moral' },
+  { word: 'Mendaz', def: 'Mentiroso, que falta a la verdad con frecuencia' },
+  { word: 'Nefasto', def: 'Que es muy malo o que trae desgracias' },
+  { word: 'Obtuso', def: 'Que tiene poca agudeza mental; torpe para comprender' },
+  { word: 'Parsimonia', def: 'Lentitud y sosiego en el modo de actuar; moderación en gastos' },
+  { word: 'Quimérico', def: 'Fabuloso, imaginario; que pertenece a la quimera o fantasía' },
+  { word: 'Rencilla', def: 'Riña o pendencia de poca importancia que deja algún rencor' },
+  { word: 'Solapado', def: 'Que actúa con disimulo u oculta sus verdaderas intenciones' },
+  { word: 'Taimado', def: 'Astuto, bellaco; que actúa con disimulo y malicia' },
+  { word: 'Ubicuo', def: 'Que está o puede estar en todas partes al mismo tiempo' },
+  { word: 'Vahído', def: 'Desvanecimiento breve con pérdida del sentido' },
+  { word: 'Xerófilo', def: 'Dicho de una planta o animal que se adapta a vivir en medios secos' },
+  { word: 'Yermo', def: 'Despoblado, inhabitado; terreno sin cultivo' },
+  { word: 'Zalamero', def: 'Que muestra cariño excesivo o exagerado para conseguir algo' },
+  { word: 'Aciago', def: 'Infausto, de mal agüero; desgraciado o infeliz' },
+  { word: 'Bélico', def: 'Perteneciente o relativo a la guerra' },
+  { word: 'Cónclave', def: 'Junta o reunión de personas para tratar algún asunto' },
+  { word: 'Díscolo', def: 'Que es difícil de manejar; que no obedece ni sigue el orden' },
+  { word: 'Efigie', def: 'Imagen, representación o figura de una persona' },
+  { word: 'Farsante', def: 'Que finge o aparenta lo que no es; hipócrita o embustero' },
+  { word: 'Gentilicio', def: 'Que denota origen, patria o nación de las personas' },
+  { word: 'Holgazán', def: 'Que no quiere trabajar ni ocuparse en nada útil' },
+  { word: 'Impávido', def: 'Que no siente o no muestra miedo; sereno ante el peligro' },
+  { word: 'Juerga', def: 'Diversión bulliciosa de un grupo de personas' },
+  { word: 'Lánguido', def: 'Falto de fuerza o energía; débil, sin vigor' },
+  { word: 'Marrullero', def: 'Que usa artimañas o trampas para conseguir lo que quiere' },
+  { word: 'Nimio', def: 'Sin importancia, insignificante; también excesivo o exagerado' },
+  { word: 'Oprobio', def: 'Ignominia, afrenta; deshonra pública' },
+  { word: 'Pueril', def: 'Propio de niños; trivial e infantil en un adulto' },
+  { word: 'Quejumbroso', def: 'Que se queja mucho y frecuentemente sin causa grave' },
+  { word: 'Rampante', def: 'Que avanza o se extiende de modo agresivo; también en heráldica' },
+  { word: 'Sagaz', def: 'Astuto y prudente; que prevé y anticipa las cosas' },
+  { word: 'Tácito', def: 'Callado, silencioso; que no se expresa pero se entiende' },
+  { word: 'Ufano', def: 'Satisfecho y envanecido de sí mismo; también vigoroso y lozano' },
+  { word: 'Vehemente', def: 'Que tiene mucha fuerza o intensidad; apasionado e impetuoso' },
+  { word: 'Zaherir', def: 'Mortificar a alguien reprochándole algo con dureza' },
+  { word: 'Aleve', def: 'Que actúa con traición o alevosía' },
+  { word: 'Baladí', def: 'Sin importancia ni valor; trivial' },
+  { word: 'Capcioso', def: 'Que intenta engañar o confundir con habilidad' },
+  { word: 'Desdén', def: 'Indiferencia y desprecio hacia algo o alguien' },
+  { word: 'Estrambótico', def: 'Extravagante, irregular y sin orden' },
 ]
 
 const COLORS = [
@@ -165,6 +218,7 @@ export default function App() {
   const [roundPts, setRoundPts] = useState({})
   const [shuffledOpts, setShuffledOpts] = useState([])
   const bankRef = useRef(shuffle(WORD_BANK).slice(0, 6))
+  const bankRoundRef = useRef(0)
 
   const isLanzador = sala && jugadores.length > 0 && sala.lanzador === myName
 
@@ -237,7 +291,6 @@ export default function App() {
       setDefInput('')
       setLanzDef('')
       setRoundPts({})
-      bankRef.current = shuffle(WORD_BANK).slice(0, 6)
     }
   }, [sala?.fase, sala?.ronda, sala?.opciones_orden])
 
@@ -483,6 +536,13 @@ export default function App() {
 
     // ── LAUNCH ──
     if (sala.fase === 'launch') {
+      // Regenerate bank only once per round — always different picks
+      if (bankRoundRef.current !== sala.ronda) {
+        // Double-shuffle for better randomness
+        const pool = shuffle(shuffle(WORD_BANK))
+        bankRef.current = pool.slice(0, 8)
+        bankRoundRef.current = sala.ronda
+      }
       if (isLanzador) return (
         <div style={s.screen}>
           <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '15%', margin: 0 }} /></div>
