@@ -14,11 +14,20 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:locale" content="es_PE" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#FBFAF6" />
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Inter', sans-serif; background: #f5f5f5; }
-    #root { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #fff; }
+    body { margin: 0; font-family: 'Inter', sans-serif; background: #E9E6DA; color: #14213D; }
+    #root { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #FBFAF6; position: relative; overflow: hidden; }
+    #root::before { content: "\201C"; position: absolute; right: -10px; top: 130px; font-family: 'Instrument Serif', serif; font-size: 460px; line-height: .8; color: #14213D; opacity: .05; pointer-events: none; }
+    #root > * { position: relative; }
+    h1, h2, h3 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; color: #14213D; margin: 0; letter-spacing: -0.01em; }
+    h1 { font-size: 40px; line-height: 1.05; }
+    h2 { font-size: 30px; line-height: 1.1; }
+    input:focus, textarea:focus { border-color: #2F4BFF !important; box-shadow: 0 0 0 3px rgba(47, 75, 255, .18); }
+    button:focus-visible, a:focus-visible { outline: 3px solid #2F4BFF; outline-offset: 2px; }
+    ::placeholder { color: #7A8399; }
   </style>
 </head>
 <body>

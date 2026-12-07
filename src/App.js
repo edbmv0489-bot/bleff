@@ -79,8 +79,8 @@ const WORD_BANK = [
 ]
 
 const COLORS = [
-  ['#eeedfe', '#3c3489'], ['#e6f1fb', '#0c447c'], ['#eaf3de', '#085041'],
-  ['#faeeda', '#633806'], ['#faece7', '#712b13'], ['#e8f4f8', '#0a4a5e'],
+  ['#E7EBFF', '#1B2A8A'], ['#FFF1B3', '#6B4E00'], ['#DDF2E6', '#17603B'],
+  ['#FDE4DF', '#8A2B1B'], ['#EBE3FF', '#4B2A9A'], ['#DDF0F5', '#0F5568'],
 ]
 
 function genCode() {
@@ -91,7 +91,7 @@ function av(name, idx) {
   const [bg, fg] = COLORS[idx % COLORS.length]
   return (
     <div style={{
-      width: 32, height: 32, borderRadius: '50%', background: bg, color: fg,
+      width: 32, height: 32, borderRadius: '50%', background: bg, color: fg, border: '1px solid rgba(20,33,61,0.12)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: 12, fontWeight: 600, flexShrink: 0
     }}>
@@ -134,21 +134,55 @@ function computeRoundPts(sala, votos, jugadores) {
 }
 
 // ── STYLES ───────────────────────────────────────────────
+// ── DISEÑO: variante "Marcador amarillo" ─────────────────
+const T = {
+  ink: '#14213D', muted: '#566079', acc: '#2F4BFF', hi: '#FFD84D', paper: '#FBFAF6',
+  card: '#F0EEE4', line: '#C9CCD6', soft: '#DDDFE6', ok: '#1E7A4C',
+}
+const SERIF = "'Instrument Serif', Georgia, serif"
+const SANS = "Inter, sans-serif"
+
+const ICONS = {
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  share: '<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  pen: '<path d="M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M18 14.5c2.2.3 3.6 1.8 4 4.5"/>',
+  vote: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a3 3 0 0 0 3 3M16 6h4v1a3 3 0 0 1-3 3"/><path d="M12 13v4M9 20h6M10 17h4"/>',
+  book: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  eye: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  play: '<path d="M7 5l12 7-12 7z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  exit: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4M19 12H9"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4l2-2"/><path d="M20 20v-5h-5"/>',
+}
+function Icon({ name, size = 18, stroke = 1.8 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}
+      dangerouslySetInnerHTML={{ __html: ICONS[name] }} />
+  )
+}
+
 const s = {
-  screen: { padding: '1.5rem 1rem 4rem', animation: 'fadeIn 0.18s ease' },
-  label: { fontSize: 11, fontWeight: 500, color: '#6b6b6b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 5 },
-  input: { width: '100%', padding: '11px 13px', fontSize: 14, fontFamily: 'Inter, sans-serif', border: '1px solid #e0e0e0', borderRadius: 10, background: '#fff', color: '#1a1a1a', outline: 'none', marginBottom: 8 },
-  textarea: { width: '100%', padding: '11px 13px', fontSize: 14, fontFamily: 'Inter, sans-serif', border: '1px solid #e0e0e0', borderRadius: 10, background: '#fff', color: '#1a1a1a', outline: 'none', resize: 'vertical', minHeight: 72, lineHeight: 1.5, marginBottom: 8 },
-  btn: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '11px 18px', fontSize: 14, fontFamily: 'Inter, sans-serif', fontWeight: 500, border: '1px solid #e0e0e0', borderRadius: 10, background: '#fff', color: '#1a1a1a', cursor: 'pointer', width: '100%', marginBottom: 8 },
-  btnPrimary: { background: '#1a1a1a', color: '#fff', borderColor: '#1a1a1a' },
-  btnGhost: { color: '#6b6b6b' },
-  card: { background: '#fff', border: '1px solid #ebebeb', borderRadius: 10, padding: '12px 14px', marginBottom: 10 },
-  sep: { height: 1, background: '#ebebeb', margin: '1rem 0' },
-  notifInfo: { padding: '10px 13px', borderRadius: 10, fontSize: 13, marginBottom: 12, borderLeft: '3px solid #185fa5', background: '#e6f1fb', color: '#0c447c', lineHeight: 1.5 },
-  notifSuccess: { padding: '10px 13px', borderRadius: 10, fontSize: 13, marginBottom: 12, borderLeft: '3px solid #27500a', background: '#eaf3de', color: '#27500a', lineHeight: 1.5 },
-  notifWarn: { padding: '10px 13px', borderRadius: 10, fontSize: 13, marginBottom: 12, borderLeft: '3px solid #854f0b', background: '#faeeda', color: '#633806', lineHeight: 1.5 },
-  wordBox: { fontSize: 26, fontWeight: 600, textAlign: 'center', padding: '18px', background: '#f5f5f5', borderRadius: 10, marginBottom: 14, letterSpacing: '0.01em' },
-  progress: { height: 3, background: '#ebebeb', borderRadius: 2, marginBottom: 14, overflow: 'hidden' },
+  screen: { padding: '1.5rem 1.1rem 4rem', animation: 'fadeIn 0.18s ease' },
+  label: { fontSize: 11, fontWeight: 600, color: T.muted, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 6 },
+  input: { width: '100%', padding: '12px 14px', fontSize: 15, fontFamily: SANS, border: `1.5px solid ${T.line}`, borderRadius: 12, background: '#fff', color: T.ink, outline: 'none', marginBottom: 8 },
+  textarea: { width: '100%', padding: '12px 14px', fontSize: 15, fontFamily: SANS, border: `1.5px solid ${T.line}`, borderRadius: 12, background: '#fff', color: T.ink, outline: 'none', resize: 'vertical', minHeight: 80, lineHeight: 1.5, marginBottom: 8 },
+  btn: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '13px 18px', fontSize: 15, fontFamily: SANS, fontWeight: 600, border: `1.5px solid ${T.ink}`, borderRadius: 14, background: 'transparent', color: T.ink, cursor: 'pointer', width: '100%', marginBottom: 8 },
+  btnPrimary: { background: T.acc, color: '#fff', borderColor: T.acc },
+  btnGhost: { color: T.muted, borderColor: T.line },
+  card: { background: '#fff', border: `1px solid ${T.soft}`, borderRadius: 14, padding: '13px 15px', marginBottom: 12 },
+  sep: { height: 1, background: T.soft, margin: '1rem 0' },
+  notifInfo: { padding: '11px 14px', borderRadius: 12, fontSize: 13, marginBottom: 12, background: '#E7EBFF', color: '#1B2A8A', lineHeight: 1.5 },
+  notifSuccess: { padding: '11px 14px', borderRadius: 12, fontSize: 13, marginBottom: 12, background: '#DDF2E6', color: '#17603B', lineHeight: 1.5 },
+  notifWarn: { padding: '11px 14px', borderRadius: 12, fontSize: 13, marginBottom: 12, background: '#FFF1B3', color: '#5C4300', lineHeight: 1.5 },
+  wordBox: { fontFamily: SERIF, fontSize: 46, fontWeight: 400, textAlign: 'center', padding: '16px 14px', background: T.card, borderRadius: 16, marginBottom: 14, lineHeight: 1.1, letterSpacing: '-0.01em' },
+  progress: { height: 4, background: T.soft, borderRadius: 2, marginBottom: 14, overflow: 'hidden' },
   row: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 },
 }
 
@@ -156,13 +190,13 @@ const s = {
 
 function Badge({ type, children }) {
   const styles = {
-    green: { background: '#eaf3de', color: '#27500a' },
-    blue: { background: '#e6f1fb', color: '#0c447c' },
-    amber: { background: '#faeeda', color: '#633806' },
-    purple: { background: '#eeedfe', color: '#3c3489' },
+    green: { background: '#DDF2E6', color: '#17603B' },
+    blue: { background: '#E7EBFF', color: '#1B2A8A' },
+    amber: { background: T.hi, color: T.ink },
+    purple: { background: 'transparent', color: T.acc, border: `1px solid ${T.acc}` },
   }
   return (
-    <span style={{ fontSize: 11, fontWeight: 500, padding: '2px 9px', borderRadius: 20, display: 'inline-block', ...styles[type] }}>
+    <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 9px', borderRadius: 20, display: 'inline-block', ...styles[type] }}>
       {children}
     </span>
   )
@@ -171,31 +205,25 @@ function Badge({ type, children }) {
 function Tag({ children, own }) {
   return (
     <span style={{
-      fontSize: 11, padding: '2px 8px', borderRadius: 5, display: 'inline-block',
-      background: own ? '#faeeda' : '#f5f5f5',
-      color: own ? '#633806' : '#6b6b6b',
-      border: own ? '1px solid #ef9f27' : '1px solid #ebebeb'
+      fontSize: 11, padding: '2px 8px', borderRadius: 6, display: 'inline-block', fontWeight: 500,
+      background: own ? T.hi : T.card,
+      color: own ? T.ink : T.muted,
+      border: own ? `1px solid ${T.ink}` : `1px solid ${T.soft}`
     }}>
       {children}
     </span>
   )
 }
 
-function PhaseBadge({ color, children }) {
-  const colors = {
-    purple: { background: '#eeedfe', color: '#3c3489' },
-    blue: { background: '#e6f1fb', color: '#0c447c' },
-    amber: { background: '#faeeda', color: '#633806' },
-    green: { background: '#eaf3de', color: '#27500a' },
-  }
+function PhaseBadge({ children }) {
   return (
-    <div style={{ fontSize: 11, fontWeight: 500, padding: '3px 10px', borderRadius: 20, display: 'inline-block', marginBottom: 12, ...colors[color] }}>
+    <div style={{ fontSize: 12, fontWeight: 600, padding: '3px 11px', borderRadius: 6, display: 'inline-block', marginBottom: 12, background: T.hi, color: T.ink, transform: 'rotate(-1deg)' }}>
       {children}
     </div>
   )
 }
 
-function Btn({ onClick, primary, ghost, disabled, children, style = {} }) {
+function Btn({ onClick, primary, ghost, disabled, icon, children, style = {} }) {
   return (
     <button
       onClick={onClick}
@@ -204,24 +232,26 @@ function Btn({ onClick, primary, ghost, disabled, children, style = {} }) {
         ...s.btn,
         ...(primary ? s.btnPrimary : {}),
         ...(ghost ? s.btnGhost : {}),
-        opacity: disabled ? 0.35 : 1,
+        opacity: disabled ? 0.4 : 1,
         cursor: disabled ? 'not-allowed' : 'pointer',
         ...style
       }}
     >
+      {icon && <Icon name={icon} size={18} />}
       {children}
     </button>
   )
 }
 
 function ScoreRow({ player, idx, earned, medal }) {
+  const first = medal === 1
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: medal === '🥇' ? '#faeeda' : '#f5f5f5', borderRadius: 8, marginBottom: 6 }}>
-      <span style={{ fontSize: 16, minWidth: 24 }}>{medal || ''}</span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: first ? T.hi : '#fff', border: `1px solid ${first ? T.ink : T.soft}`, borderRadius: 12, marginBottom: 6 }}>
+      <span style={{ fontFamily: SERIF, fontSize: 22, minWidth: 22, textAlign: 'center' }}>{medal || ''}</span>
       {av(player.nombre, idx)}
-      <span style={{ flex: 1, fontSize: 13 }}>{player.nombre}</span>
+      <span style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>{player.nombre}</span>
       {earned > 0 && <Badge type="green">+{earned}</Badge>}
-      <span style={{ fontSize: 15, fontWeight: 600 }}>{player.score}</span>
+      <span style={{ fontFamily: SERIF, fontSize: 26, lineHeight: 1 }}>{player.score}</span>
     </div>
   )
 }
@@ -549,12 +579,12 @@ export default function App() {
   const uniqueVoters = [...new Set(rondaVotos.map(v => v.votante))]
   const allVotesIn = nonLanzJugadores.length > 0 && nonLanzJugadores.every(j => uniqueVoters.includes(j.nombre))
   const myVoteRecord = rondaVotos.find(v => v.votante === myName)
-  const medals = ['🥇', '🥈', '🥉']
+  const medals = [1, 2, 3]
 
   // ── SCREENS ──────────────────────────────────────────────
 
   if (restoring) return (
-    <div style={{ ...s.screen, textAlign: 'center', paddingTop: '4rem', color: '#6b6b6b', fontSize: 14 }}>
+    <div style={{ ...s.screen, textAlign: 'center', paddingTop: '4rem', color: '#566079', fontSize: 14 }}>
       Volviendo a tu sala...
     </div>
   )
@@ -562,18 +592,18 @@ export default function App() {
   if (view === 'home') return (
     <div style={s.screen}>
       <div style={{ textAlign: 'center', padding: '2rem 0 1.5rem' }}>
-        <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: -2, color: '#1a1a1a' }}>Bleff</div>
-        <p style={{ fontSize: 13, color: '#6b6b6b', marginTop: 4 }}>El juego de las definiciones</p>
+        <div style={{ fontFamily: SERIF, fontSize: 84, lineHeight: 1, letterSpacing: '-0.02em', color: '#14213D' }}>Bleff</div>
+        <p style={{ fontSize: 14, color: '#566079', marginTop: 6 }}>Juego de definiciones para jugar entre amigos</p>
       </div>
       {error && <div style={s.notifWarn}>{error}</div>}
       {joinCode && <div style={s.notifInfo}>Te invitaron a la sala <strong>{joinCode}</strong>. Escribe tu nombre y pulsa <strong>Unirse</strong>.</div>}
       <div style={s.label}>Tu nombre</div>
       <input style={s.input} value={myName} onChange={e => setMyName(e.target.value)} placeholder="¿Cómo te llamas?" maxLength={18} />
       <div style={s.sep} />
-      <Btn primary onClick={crearSala} disabled={loading}>
-        {loading ? 'Creando...' : '+ Crear sala nueva'}
+      <Btn primary icon="plus" onClick={crearSala} disabled={loading}>
+        {loading ? 'Creando...' : 'Crear sala nueva'}
       </Btn>
-      <div style={{ textAlign: 'center', fontSize: 13, color: '#6b6b6b', margin: '4px 0' }}>o</div>
+      <div style={{ textAlign: 'center', fontSize: 13, color: '#566079', margin: '4px 0' }}>o</div>
       <div style={{ display: 'flex', gap: 8 }}>
         <input
           style={{ ...s.input, marginBottom: 0, textTransform: 'uppercase', letterSpacing: '0.1em' }}
@@ -601,12 +631,12 @@ export default function App() {
       </div>
       <div style={s.notifInfo}>Comparte el código <strong>{salaId}</strong> con tus amigos para que se unan.</div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
-        <Btn onClick={copiarCodigo} style={{ marginBottom: 0 }}>{copied ? '✓ Copiado' : 'Copiar código'}</Btn>
+        <Btn icon={copied ? 'check' : 'copy'} onClick={copiarCodigo} style={{ marginBottom: 0 }}>{copied ? 'Copiado' : 'Copiar código'}</Btn>
         <a
-          href={`https://wa.me/?text=${encodeURIComponent(`Juega Bleff conmigo 🎲 Entra aquí y solo pon tu nombre (sala ${salaId}): ${window.location.origin}/?sala=${salaId}`)}`}
+          href={`https://wa.me/?text=${encodeURIComponent(`Juega Bleff conmigo. Entra aquí y solo pon tu nombre (sala ${salaId}): ${window.location.origin}/?sala=${salaId}`)}`}
           target="_blank" rel="noreferrer"
           style={{ ...s.btn, textDecoration: 'none', marginBottom: 0 }}>
-          Compartir por WhatsApp
+          <Icon name="share" size={18} />Compartir por WhatsApp
         </a>
       </div>
       <div style={{ height: 8 }} />
@@ -629,20 +659,20 @@ export default function App() {
           {jugadores.length >= 3 && (
             <div style={s.notifSuccess}>¡Listos! {jugadores.length} jugadores en sala.</div>
           )}
-          <Btn primary onClick={iniciarPartida} disabled={jugadores.length < 3}>
-            ▶ Iniciar partida
+          <Btn primary icon="play" onClick={iniciarPartida} disabled={jugadores.length < 3}>
+            Iniciar partida
           </Btn>
         </>
       )}
       {sala?.lanzador !== myName && (
         <div style={s.notifInfo}>Esperando que el Lanzador inicie la partida...</div>
       )}
-      <div style={{ ...s.card, fontSize: 12, color: '#6b6b6b', lineHeight: 1.6 }}>
-        <strong style={{ color: '#1a1a1a' }}>Cómo se juega.</strong> Cada ronda, el <em>Lanzador</em> elige una palabra rara y
+      <div style={{ ...s.card, fontSize: 12, color: '#566079', lineHeight: 1.6 }}>
+        <strong style={{ color: '#14213D' }}>Cómo se juega.</strong> Cada ronda, el <em>Lanzador</em> elige una palabra rara y
         conoce su significado real. Los demás inventan definiciones falsas. Luego todos votan cuál creen que es la real:
         +3 por acertar y +1 por cada voto que engañe a otro jugador.
       </div>
-      <Btn ghost onClick={salirDeSala}>Salir de la sala</Btn>
+      <Btn ghost icon="exit" onClick={salirDeSala}>Salir de la sala</Btn>
     </div>
   )
 
@@ -659,29 +689,29 @@ export default function App() {
       }
       if (isLanzador) return (
         <div style={s.screen}>
-          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '15%', margin: 0 }} /></div>
+          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#2F4BFF', width: '15%', margin: 0 }} /></div>
           <PhaseBadge color="purple">Ronda {sala.ronda} · Fase 1 — Lanzar palabra</PhaseBadge>
           <h2 style={{ marginBottom: 4 }}>Eres el Lanzador</h2>
-          <p style={{ marginBottom: 14, fontSize: 13, color: '#6b6b6b' }}>Elige una palabra del banco o escribe la tuya. Solo tú verás el significado real.</p>
+          <p style={{ marginBottom: 14, fontSize: 13, color: '#566079' }}>Elige una palabra del banco o escribe la tuya. Solo tú verás el significado real.</p>
           {error && <div style={s.notifWarn}>{error}</div>}
           <div style={{ ...s.label, marginBottom: 8 }}>Banco de palabras</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
             {bankRef.current.map(w => (
               <button key={w.word} data-bank="1" onClick={() => { setWordInput(w.word); setDefInput(w.def) }}
-                style={{ padding: '9px 14px', fontSize: 14, fontWeight: 600, border: wordInput === w.word ? '1px solid #185fa5' : '1px solid #e0e0e0', borderRadius: 20, background: wordInput === w.word ? '#e6f1fb' : '#fff', color: wordInput === w.word ? '#042c53' : '#1a1a1a', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+                style={{ padding: '9px 14px', fontSize: 14, fontWeight: 600, border: wordInput === w.word ? '1.5px solid #2F4BFF' : '1.5px solid #C9CCD6', borderRadius: 20, background: wordInput === w.word ? '#FFD84D' : '#fff', color: wordInput === w.word ? '#14213D' : '#14213D', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
                 {w.word}
               </button>
             ))}
           </div>
           <button
             onClick={() => { bankRef.current = shuffle(WORD_BANK).slice(0, 8); setBankTick(t => t + 1) }}
-            style={{ background: 'none', border: 'none', color: '#185fa5', fontSize: 13, fontFamily: 'Inter, sans-serif', cursor: 'pointer', padding: '2px 0', marginBottom: 4 }}>
+            style={{ background: 'none', border: 'none', color: '#2F4BFF', fontSize: 13, fontFamily: 'Inter, sans-serif', cursor: 'pointer', padding: '2px 0', marginBottom: 4 }}>
             ↻ Mostrar otras palabras
           </button>
           <div style={s.sep} />
           <div style={s.label}>Palabra elegida</div>
           <input style={s.input} value={wordInput} onChange={e => setWordInput(e.target.value)} placeholder="Escribe o selecciona arriba" maxLength={40} />
-          <div style={s.label}>Significado real <span style={{ color: '#27500a', fontSize: 11 }}>(solo tú lo ves)</span></div>
+          <div style={s.label}>Significado real <span style={{ color: '#1E7A4C', fontSize: 11 }}>(solo tú lo ves)</span></div>
           <textarea style={s.textarea} value={defInput} onChange={e => setDefInput(e.target.value)} placeholder="Escribe el significado real..." />
           <Btn primary onClick={lanzarPalabra}>↑ Lanzar la palabra al grupo</Btn>
         </div>
@@ -689,9 +719,9 @@ export default function App() {
 
       return (
         <div style={s.screen}>
-          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '15%', margin: 0 }} /></div>
+          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#2F4BFF', width: '15%', margin: 0 }} /></div>
           <PhaseBadge color="blue">Ronda {sala.ronda} · Fase 1 — Esperando</PhaseBadge>
-          <div style={{ ...s.wordBox, fontSize: 16, color: '#6b6b6b' }}>Esperando al Lanzador...</div>
+          <div style={{ ...s.wordBox, fontSize: 16, color: '#566079' }}>Esperando al Lanzador...</div>
           <div style={s.notifInfo}><strong>{sala.lanzador}</strong> está eligiendo la palabra. Aparecerá aquí cuando la lance.</div>
           <div style={s.card}>
             <div style={{ ...s.label, marginBottom: 10 }}>Jugadores en sala</div>
@@ -711,7 +741,7 @@ export default function App() {
     if (sala.fase === 'invent') {
       if (isLanzador) return (
         <div style={s.screen}>
-          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '40%', margin: 0 }} /></div>
+          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#2F4BFF', width: '40%', margin: 0 }} /></div>
           <PhaseBadge color="blue">Ronda {sala.ronda} · Fase 2 — Definiciones recibidas</PhaseBadge>
           <div style={s.wordBox}>{sala.palabra}</div>
           {!allDefsIn
@@ -737,14 +767,14 @@ export default function App() {
                 <div style={{ ...s.label, marginBottom: 10 }}>Definiciones recibidas</div>
                 {rondaDefs.filter(d => d.autor !== myName).map((d, i) => (
                   <div key={d.id}>
-                    {i > 0 && <div style={{ height: 1, background: '#ebebeb', margin: '8px 0' }} />}
-                    <div style={{ fontSize: 11, color: '#6b6b6b', marginBottom: 3, fontWeight: 500 }}>{d.autor}</div>
+                    {i > 0 && <div style={{ height: 1, background: '#DDDFE6', margin: '8px 0' }} />}
+                    <div style={{ fontSize: 11, color: '#566079', marginBottom: 3, fontWeight: 500 }}>{d.autor}</div>
                     <div style={{ fontSize: 13, lineHeight: 1.5 }}>{d.texto}</div>
                   </div>
                 ))}
               </div>
               {error && <div style={s.notifWarn}>{error}</div>}
-              <div style={s.label}>Tu definición inventada <span style={{ color: '#6b6b6b' }}>(para confundir)</span></div>
+              <div style={s.label}>Tu definición inventada <span style={{ color: '#566079' }}>(para confundir)</span></div>
               <textarea style={s.textarea} value={lanzDef} onChange={e => setLanzDef(e.target.value)} placeholder="Inventa algo creíble..." />
               <Btn primary onClick={compilarLista}>≡ Armar lista para votación</Btn>
             </>
@@ -756,7 +786,7 @@ export default function App() {
       const myDefRecord = rondaDefs.find(d => d.autor === myName)
       return (
         <div style={s.screen}>
-          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '40%', margin: 0 }} /></div>
+          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#2F4BFF', width: '40%', margin: 0 }} /></div>
           <PhaseBadge color="blue">Ronda {sala.ronda} · Fase 2 — Inventar definición</PhaseBadge>
           <div style={s.wordBox}>{sala.palabra}</div>
           <div style={s.notifInfo}>Inventa un significado creíble. Solo el Lanzador lo verá.</div>
@@ -780,7 +810,7 @@ export default function App() {
               {error && <div style={s.notifWarn}>{error}</div>}
               <div style={s.label}>Tu definición inventada</div>
               <textarea style={s.textarea} value={myDef} onChange={e => setMyDef(e.target.value)} placeholder="Inventa algo creíble..." />
-              <Btn primary onClick={enviarDefinicion}>🔒 Enviar en privado al Lanzador</Btn>
+              <Btn primary icon="lock" onClick={enviarDefinicion}>Enviar en privado al Lanzador</Btn>
             </>
           }
         </div>
@@ -791,7 +821,7 @@ export default function App() {
     if (sala.fase === 'vote') {
       if (isLanzador) return (
         <div style={s.screen}>
-          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '65%', margin: 0 }} /></div>
+          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#2F4BFF', width: '65%', margin: 0 }} /></div>
           <PhaseBadge color="amber">Ronda {sala.ronda} · Fase 3 — Votación</PhaseBadge>
           <div style={s.wordBox}>{sala.palabra}</div>
           <div style={s.notifWarn}>Eres el Lanzador. No puedes votar. Espera que todos voten.</div>
@@ -809,7 +839,7 @@ export default function App() {
             })}
           </div>
           <Btn primary onClick={revelarResultados} disabled={!allVotesIn}>
-            👁 Revelar resultados
+            <Icon name="eye" size={18} />Revelar resultados
           </Btn>
         </div>
       )
@@ -818,10 +848,10 @@ export default function App() {
       const myOwnDef = shuffledOpts.find(o => o.tipo === 'inventada' && o.autor === myName)
       return (
         <div style={s.screen}>
-          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '65%', margin: 0 }} /></div>
+          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#2F4BFF', width: '65%', margin: 0 }} /></div>
           <PhaseBadge color="amber">Ronda {sala.ronda} · Fase 3 — Votación</PhaseBadge>
           <div style={s.wordBox}>{sala.palabra}</div>
-          <p style={{ marginBottom: 12, fontSize: 13, color: '#6b6b6b' }}>Vota por el significado que crees que es el <strong>real</strong>. No puedes votar por el tuyo.</p>
+          <p style={{ marginBottom: 12, fontSize: 13, color: '#566079' }}>Vota por el significado que crees que es el <strong>real</strong>. No puedes votar por el tuyo.</p>
           {shuffledOpts.map((opt, i) => {
             const isOwn = opt.tipo === 'inventada' && opt.autor === myName
             const isSelected = myVoteRecord ? String(myVoteRecord.definicion_id) === String(opt.id) : selectedDef === opt.id
@@ -832,12 +862,12 @@ export default function App() {
                 style={{
                   width: '100%', textAlign: 'left', padding: '12px 14px', marginBottom: 8,
                   borderRadius: 10, fontFamily: 'Inter, sans-serif', fontSize: 13, lineHeight: 1.5,
-                  border: isSelected ? '1px solid #185fa5' : '1px solid #e0e0e0',
-                  background: isSelected ? '#e6f1fb' : isOwn ? '#f5f5f5' : '#fff',
-                  color: isSelected ? '#042c53' : '#1a1a1a',
+                  border: isSelected ? '1.5px solid #2F4BFF' : '1.5px solid #C9CCD6',
+                  background: isSelected ? '#FFD84D' : isOwn ? '#F0EEE4' : '#fff',
+                  color: isSelected ? '#14213D' : '#14213D',
                   opacity: isOwn ? 0.5 : 1, cursor: isOwn || voted ? 'default' : 'pointer'
                 }}>
-                <span style={{ fontWeight: 600, color: '#6b6b6b', marginRight: 6 }}>{i + 1}.</span>
+                <span style={{ fontWeight: 600, color: '#566079', marginRight: 6 }}>{i + 1}.</span>
                 {opt.texto}
                 {isOwn && <Tag own style={{ marginLeft: 8 }}>La tuya</Tag>}
               </button>
@@ -846,7 +876,7 @@ export default function App() {
           {voted
             ? <div style={{ ...s.notifSuccess, marginTop: 4 }}>Tu voto fue registrado. Esperando al Lanzador...</div>
             : <Btn primary onClick={() => selectedDef && votar(selectedDef)} disabled={!selectedDef} style={{ marginTop: 4 }}>
-              ✓ Confirmar mi voto
+              <Icon name="check" size={18} />Confirmar mi voto
             </Btn>
           }
         </div>
@@ -859,7 +889,7 @@ export default function App() {
       const roundPts = computeRoundPts(sala, votos, jugadores)
       return (
         <div style={s.screen}>
-          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '90%', margin: 0 }} /></div>
+          <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#2F4BFF', width: '90%', margin: 0 }} /></div>
           <PhaseBadge color="green">Ronda {sala.ronda} · Fase 4 — Resultados</PhaseBadge>
           <div style={{ ...s.wordBox, fontSize: 20, marginBottom: 12 }}>{sala.palabra}</div>
 
@@ -870,20 +900,20 @@ export default function App() {
             return (
               <div key={opt.id} style={{
                 borderRadius: 10, padding: '12px 14px', marginBottom: 8,
-                border: isReal ? '1px solid #c0dd97' : '1px solid #ebebeb',
-                background: isReal ? '#eaf3de' : '#fff'
+                border: isReal ? '2px solid #14213D' : '1px solid #DDDFE6',
+                background: isReal ? '#FFD84D' : '#fff'
               }}>
-                <div style={{ fontSize: 13, lineHeight: 1.5, marginBottom: 6, color: isReal ? '#173404' : '#1a1a1a' }}>
+                <div style={{ fontSize: 13, lineHeight: 1.5, marginBottom: 6, color: isReal ? '#14213D' : '#14213D' }}>
                   {opt.texto}
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
                   {isReal
-                    ? <Badge type="green">✓ Real</Badge>
+                    ? <Badge type="green">Definición real</Badge>
                     : isLanzDef
                       ? <Tag>Inventada por {opt.autor} (Lanzador)</Tag>
                       : <Tag>Inventada por {opt.autor}</Tag>
                   }
-                  <span style={{ fontSize: 12, color: '#6b6b6b' }}>
+                  <span style={{ fontSize: 12, color: '#566079' }}>
                     {optVotos.length > 0
                       ? <>Votaron: <strong>{optVotos.map(v => v.votante).join(', ')}</strong></>
                       : 'Nadie votó esta'
@@ -904,7 +934,7 @@ export default function App() {
             <>
               <div style={s.sep} />
               <Btn primary onClick={() => setView('nextround')}>→ Siguiente ronda</Btn>
-              <Btn ghost onClick={terminarPartida}>🏁 Terminar partida</Btn>
+              <Btn ghost icon="flag" onClick={terminarPartida}>Terminar partida</Btn>
             </>
           )}
           {!isLanzador && (
@@ -919,7 +949,7 @@ export default function App() {
   if (view === 'nextround') return (
     <div style={s.screen}>
       <h2 style={{ marginBottom: 4 }}>¿Quién lanza la siguiente ronda?</h2>
-      <p style={{ fontSize: 13, color: '#6b6b6b', marginBottom: 16, lineHeight: 1.5 }}>
+      <p style={{ fontSize: 13, color: '#566079', marginBottom: 16, lineHeight: 1.5 }}>
         El Lanzador elige la palabra. Los demás inventan definiciones y votan.
       </p>
       {jugadores.map((j, i) => (
@@ -927,18 +957,18 @@ export default function App() {
           onClick={() => setNextLanz(j.nombre)}
           style={{
             display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
-            border: nextLanz === j.nombre ? '1px solid #185fa5' : '1px solid #e0e0e0',
-            background: nextLanz === j.nombre ? '#e6f1fb' : '#fff',
+            border: nextLanz === j.nombre ? '1.5px solid #2F4BFF' : '1.5px solid #C9CCD6',
+            background: nextLanz === j.nombre ? '#FFD84D' : '#fff',
             borderRadius: 10, cursor: 'pointer', marginBottom: 8
           }}>
           {av(j.nombre, i)}
           <span style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>{j.nombre}</span>
-          <span style={{ fontSize: 13, color: '#6b6b6b' }}>{j.score} pts</span>
+          <span style={{ fontSize: 13, color: '#566079' }}>{j.score} pts</span>
         </div>
       ))}
       <div style={s.sep} />
-      <Btn primary onClick={siguienteRonda} disabled={!nextLanz}>▶ Iniciar ronda</Btn>
-      <Btn ghost onClick={terminarPartida}>🏁 Terminar partida</Btn>
+      <Btn primary icon="play" onClick={siguienteRonda} disabled={!nextLanz}>Iniciar ronda</Btn>
+      <Btn ghost icon="flag" onClick={terminarPartida}>Terminar partida</Btn>
     </div>
   )
 
@@ -948,23 +978,23 @@ export default function App() {
     return (
       <div style={s.screen}>
         <div style={{ textAlign: 'center', padding: '1.5rem 0 1rem' }}>
-          <div style={{ fontSize: 44 }}>🏆</div>
+          <div style={{ color: T.ink, display: 'flex', justifyContent: 'center' }}><Icon name="trophy" size={52} stroke={1.5} /></div>
           <h1 style={{ marginTop: 8 }}>Partida terminada</h1>
-          <p style={{ marginTop: 4, fontSize: 13, color: '#6b6b6b' }}>Ronda {sala?.ronda || ''}</p>
+          <p style={{ marginTop: 4, fontSize: 13, color: '#566079' }}>Ronda {sala?.ronda || ''}</p>
         </div>
         {sorted.map((j, i) => (
           <div key={j.id} style={{
-            display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px',
-            background: i === 0 ? '#faeeda' : '#f5f5f5', borderRadius: 8, marginBottom: 6
+            display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px',
+            background: i === 0 ? '#FFD84D' : '#fff', border: i === 0 ? '1px solid #14213D' : '1px solid #DDDFE6', borderRadius: 12, marginBottom: 6
           }}>
-            <span style={{ fontSize: 20, minWidth: 28 }}>{medals[i] || ''}</span>
+            <span style={{ fontFamily: SERIF, fontSize: 24, minWidth: 28, textAlign: 'center' }}>{medals[i] || ''}</span>
             {av(j.nombre, jugadores.indexOf(j))}
             <span style={{ flex: 1, fontSize: 14, fontWeight: i === 0 ? 600 : 400 }}>{j.nombre}</span>
-            <span style={{ fontSize: 18, fontWeight: 600 }}>{j.score} pts</span>
+            <span style={{ fontFamily: SERIF, fontSize: 28, lineHeight: 1 }}>{j.score} <span style={{ fontFamily: SANS, fontSize: 12, color: '#566079' }}>pts</span></span>
           </div>
         ))}
         <div style={{ marginTop: 16 }}>
-          <Btn primary onClick={salirDeSala}>↺ Nueva partida</Btn>
+          <Btn primary icon="refresh" onClick={salirDeSala}>Nueva partida</Btn>
         </div>
       </div>
     )
