@@ -102,6 +102,37 @@ function av(name, idx) {
 
 function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5) }
 
+const SESSION_KEY = 'bleff_session'
+
+// Puntos de la ronda calculados a partir de los votos: así todos los jugadores
+// ven lo mismo, no solo el Lanzador que revela los resultados.
+function computeRoundPts(sala, votos, jugadores) {
+  const pts = {}
+  jugadores.forEach(j => { pts[j.nombre] = 0 })
+  if (!sala) return pts
+  const opts = sala.opciones_orden || []
+  const porVotante = {}
+  votos.filter(v => v.ronda === sala.ronda).forEach(v => { porVotante[v.votante] = v })
+  const votosJugadores = Object.values(porVotante).filter(v => v.votante !== sala.lanzador)
+
+  let aciertos = 0
+  votosJugadores.forEach(v => {
+    if (String(v.definicion_id) === '__real__') {
+      pts[v.votante] = (pts[v.votante] || 0) + 3
+      aciertos++
+    }
+  })
+  opts.forEach(opt => {
+    if (opt.tipo !== 'inventada' || opt.autor === sala.lanzador) return
+    const n = votosJugadores.filter(v => String(v.definicion_id) === String(opt.id)).length
+    if (n > 0) pts[opt.autor] = (pts[opt.autor] || 0) + n
+  })
+  if (aciertos > 0 && aciertos < votosJugadores.length) {
+    pts[sala.lanzador] = (pts[sala.lanzador] || 0) + 3
+  }
+  return pts
+}
+
 // ── STYLES ───────────────────────────────────────────────
 const s = {
   screen: { padding: '1.5rem 1rem 4rem', animation: 'fadeIn 0.18s ease' },
@@ -200,7 +231,12 @@ export default function App() {
   const [view, setView] = useState('home') // home | join | lobby | game | nextround | final
   const [myName, setMyName] = useState('')
   const [salaId, setSalaId] = useState('')
-  const [joinCode, setJoinCode] = useState('')
+  const [joinCode, setJoinCode] = useState(() => {
+    try {
+      const c = new URLSearchParams(window.location.search).get('sala')
+      return c ? c.trim().toUpperCase().slice(0, 6) : ''
+    } catch { return '' }
+  })
   const [sala, setSala] = useState(null)
   const [jugadores, setJugadores] = useState([])
   const [definiciones, setDefiniciones] = useState([])
@@ -215,7 +251,12 @@ export default function App() {
   const [defInput, setDefInput] = useState('')
   const [lanzDef, setLanzDef] = useState('')
   const [nextLanz, setNextLanz] = useState(null)
-  const [roundPts, setRoundPts] = useState({})
+  const [copied, setCopied] = useState(false)
+  const [, setBankTick] = useState(0)
+  const [revealing, setRevealing] = useState(false)
+  const [restoring, setRestoring] = useState(() => {
+    try { return !!sessionStorage.getItem(SESSION_KEY) } catch { return false }
+  })
   const [shuffledOpts, setShuffledOpts] = useState([])
   const bankRef = useRef(shuffle(WORD_BANK).slice(0, 6))
   const bankRoundRef = useRef(0)
@@ -239,6 +280,7 @@ export default function App() {
 
     // Polling fallback every 3s to catch missed realtime events
     const poll = setInterval(() => {
+      fetchJugadores()
       fetchVotos()
       fetchDefiniciones()
       supabase.from('salas').select('*').eq('id', salaId).single()
@@ -274,13 +316,19 @@ export default function App() {
     }
   }, [salaId, fetchJugadores, fetchDefiniciones, fetchVotos])
 
-  // Sync shuffled options from Supabase (single source of truth)
+  // Sync shuffled options from Supabase (single source of truth).
+  // Se compara por contenido (ids), no por referencia: el polling cada 3 s trae
+  // un array nuevo cada vez y antes eso reiniciaba los campos del formulario.
+  const opcionesKey = (sala?.opciones_orden || []).map(o => o.id).join('|')
   useEffect(() => {
-    if (sala?.fase === 'vote') {
-      if (sala.opciones_orden && sala.opciones_orden.length > 0) {
-        setShuffledOpts(sala.opciones_orden)
-      }
+    if ((sala?.fase === 'vote' || sala?.fase === 'results') && sala.opciones_orden && sala.opciones_orden.length > 0) {
+      setShuffledOpts(sala.opciones_orden)
     }
+  }, [sala?.fase, sala?.ronda, opcionesKey])
+
+  // Reiniciar el estado local SOLO cuando empieza una ronda nueva (fase o ronda cambian),
+  // nunca por el refresco periódico de la sala.
+  useEffect(() => {
     if (sala?.fase === 'launch') {
       setShuffledOpts([])
       setSelectedDef(null)
@@ -290,9 +338,39 @@ export default function App() {
       setWordInput('')
       setDefInput('')
       setLanzDef('')
-      setRoundPts({})
     }
-  }, [sala?.fase, sala?.ronda, sala?.opciones_orden])
+  }, [sala?.fase, sala?.ronda])
+
+  // Limpiar mensajes de error al cambiar de pantalla o de fase
+  useEffect(() => { setError('') }, [view, sala?.fase])
+
+  // Guardar la sesión en esta pestaña para sobrevivir a una recarga
+  useEffect(() => {
+    if (!salaId || !myName) return
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ code: salaId, name: myName })) } catch {}
+  }, [salaId, myName])
+
+  // Restaurar la sesión al abrir la app (si recargaste la página, vuelves a tu sala)
+  useEffect(() => {
+    let saved = null
+    try { saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null') } catch {}
+    if (!saved || !saved.code || !saved.name) { setRestoring(false); return }
+    ;(async () => {
+      try {
+        const { data: salaData } = await supabase.from('salas').select('*').eq('id', saved.code).single()
+        const { data: yo } = await supabase.from('jugadores').select('id').eq('sala_id', saved.code).eq('nombre', saved.name)
+        if (!salaData || !yo || yo.length === 0) {
+          try { sessionStorage.removeItem(SESSION_KEY) } catch {}
+        } else {
+          setMyName(saved.name)
+          setSalaId(saved.code)
+          setSala(salaData)
+          setView(salaData.fase === 'lobby' ? 'lobby' : salaData.fase === 'final' ? 'final' : 'game')
+        }
+      } catch {}
+      setRestoring(false)
+    })()
+  }, [])
 
   // ── AUTO-REDIRECT based on sala.fase ─────────────────────
   useEffect(() => {
@@ -319,11 +397,19 @@ export default function App() {
 
   async function crearSala() {
     if (!myName.trim()) { setError('Escribe tu nombre'); return }
+    setError('')
     setLoading(true)
-    const code = genCode()
-    const { error: e } = await supabase.from('salas').insert({ id: code, lanzador: myName.trim(), fase: 'lobby' })
-    if (e) { setError('Error al crear sala'); setLoading(false); return }
-    await supabase.from('jugadores').insert({ sala_id: code, nombre: myName.trim(), score: 0 })
+    // Reintenta si el código aleatorio ya existe
+    let code = ''
+    let created = false
+    for (let intento = 0; intento < 4 && !created; intento++) {
+      code = genCode()
+      const { error: e } = await supabase.from('salas').insert({ id: code, lanzador: myName.trim(), fase: 'lobby' })
+      if (!e) created = true
+    }
+    if (!created) { setError('No se pudo crear la sala. Intenta de nuevo.'); setLoading(false); return }
+    const { error: e2 } = await supabase.from('jugadores').insert({ sala_id: code, nombre: myName.trim(), score: 0 })
+    if (e2) { setError('No se pudo crear la sala. Intenta de nuevo.'); setLoading(false); return }
     setSalaId(code)
     const { data } = await supabase.from('salas').select('*').eq('id', code).single()
     setSala(data)
@@ -334,13 +420,21 @@ export default function App() {
   async function unirseASala() {
     if (!myName.trim()) { setError('Escribe tu nombre'); return }
     if (!joinCode.trim()) { setError('Escribe el código de sala'); return }
+    setError('')
     setLoading(true)
     const code = joinCode.trim().toUpperCase()
     const { data: salaData } = await supabase.from('salas').select('*').eq('id', code).single()
     if (!salaData) { setError('Sala no encontrada'); setLoading(false); return }
     const { data: existing } = await supabase.from('jugadores').select('*').eq('sala_id', code).eq('nombre', myName.trim())
     if (!existing || existing.length === 0) {
-      await supabase.from('jugadores').insert({ sala_id: code, nombre: myName.trim(), score: 0 })
+      // Un jugador nuevo solo puede entrar mientras la sala está en el lobby.
+      if (salaData.fase !== 'lobby') {
+        setError('Esa partida ya empezó. Solo puedes volver a entrar con el mismo nombre que usabas.')
+        setLoading(false)
+        return
+      }
+      const { error: e } = await supabase.from('jugadores').insert({ sala_id: code, nombre: myName.trim(), score: 0 })
+      if (e) { setError('No se pudo entrar a la sala. Intenta de nuevo.'); setLoading(false); return }
     }
     setSalaId(code)
     setSala(salaData)
@@ -355,7 +449,11 @@ export default function App() {
 
   async function lanzarPalabra() {
     if (!wordInput.trim() || !defInput.trim()) { setError('Completa la palabra y su significado real'); return }
-    await supabase.from('salas').update({ palabra: wordInput.trim(), definicion_real: defInput.trim(), fase: 'invent' }).eq('id', salaId)
+    setError('')
+    const { error: e } = await supabase.from('salas')
+      .update({ palabra: wordInput.trim(), definicion_real: defInput.trim(), fase: 'invent' })
+      .eq('id', salaId)
+    if (e) { setError('No se pudo lanzar la palabra. Intenta de nuevo.'); return }
     setWordInput('')
     setDefInput('')
   }
@@ -395,30 +493,10 @@ export default function App() {
   }
 
   async function revelarResultados() {
-    // Use opciones_orden from Supabase as source of truth
-    const opts = sala.opciones_orden || []
-    const rondaVotosAll = votos.filter(v => v.ronda === sala.ronda)
-    // Deduplicate votes: keep only last vote per voter
-    const votosMap = {}
-    rondaVotosAll.forEach(v => { votosMap[v.votante] = v })
-    const rondaVotos = Object.values(votosMap)
-    const nonLanzVotos = rondaVotos.filter(v => v.votante !== sala.lanzador)
-
-    const pts = {}
-    jugadores.forEach(j => pts[j.nombre] = 0)
-
-    let correct = 0
-    nonLanzVotos.forEach(v => {
-      if (v.definicion_id === '__real__') { pts[v.votante] = (pts[v.votante] || 0) + 3; correct++ }
-    })
-
-    opts.forEach(opt => {
-      if (opt.tipo !== 'inventada' || opt.autor === sala.lanzador) return
-      const votesForThis = nonLanzVotos.filter(v => v.definicion_id === opt.id).length
-      if (votesForThis > 0) pts[opt.autor] = (pts[opt.autor] || 0) + votesForThis
-    })
-
-    if (correct > 0 && correct < nonLanzVotos.length) pts[sala.lanzador] = (pts[sala.lanzador] || 0) + 3
+    // Evita doble clic: los puntos se suman una sola vez por ronda
+    if (revealing || sala.fase !== 'vote') return
+    setRevealing(true)
+    const pts = computeRoundPts(sala, votos, jugadores)
 
     // Update scores in DB
     for (const j of jugadores) {
@@ -428,8 +506,8 @@ export default function App() {
       }
     }
 
-    setRoundPts(pts)
     await supabase.from('salas').update({ fase: 'results' }).eq('id', salaId)
+    setRevealing(false)
   }
 
   async function siguienteRonda() {
@@ -448,6 +526,19 @@ export default function App() {
     setView('final')
   }
 
+  function salirDeSala() {
+    try { sessionStorage.removeItem(SESSION_KEY) } catch {}
+    window.location.reload()
+  }
+
+  async function copiarCodigo() {
+    try {
+      await navigator.clipboard.writeText(salaId)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {}
+  }
+
   // ── RENDER HELPERS ───────────────────────────────────────
 
   const rondaDefs = definiciones.filter(d => d.ronda === sala?.ronda && d.tipo === 'inventada')
@@ -462,6 +553,12 @@ export default function App() {
 
   // ── SCREENS ──────────────────────────────────────────────
 
+  if (restoring) return (
+    <div style={{ ...s.screen, textAlign: 'center', paddingTop: '4rem', color: '#6b6b6b', fontSize: 14 }}>
+      Volviendo a tu sala...
+    </div>
+  )
+
   if (view === 'home') return (
     <div style={s.screen}>
       <div style={{ textAlign: 'center', padding: '2rem 0 1.5rem' }}>
@@ -469,6 +566,7 @@ export default function App() {
         <p style={{ fontSize: 13, color: '#6b6b6b', marginTop: 4 }}>El juego de las definiciones</p>
       </div>
       {error && <div style={s.notifWarn}>{error}</div>}
+      {joinCode && <div style={s.notifInfo}>Te invitaron a la sala <strong>{joinCode}</strong>. Escribe tu nombre y pulsa <strong>Unirse</strong>.</div>}
       <div style={s.label}>Tu nombre</div>
       <input style={s.input} value={myName} onChange={e => setMyName(e.target.value)} placeholder="¿Cómo te llamas?" maxLength={18} />
       <div style={s.sep} />
@@ -502,6 +600,16 @@ export default function App() {
         </div>
       </div>
       <div style={s.notifInfo}>Comparte el código <strong>{salaId}</strong> con tus amigos para que se unan.</div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
+        <Btn onClick={copiarCodigo} style={{ marginBottom: 0 }}>{copied ? '✓ Copiado' : 'Copiar código'}</Btn>
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(`Juega Bleff conmigo 🎲 Entra aquí y solo pon tu nombre (sala ${salaId}): ${window.location.origin}/?sala=${salaId}`)}`}
+          target="_blank" rel="noreferrer"
+          style={{ ...s.btn, textDecoration: 'none', marginBottom: 0 }}>
+          Compartir por WhatsApp
+        </a>
+      </div>
+      <div style={{ height: 8 }} />
       <div style={s.card}>
         <div style={{ ...s.label, marginBottom: 10 }}>En sala</div>
         {jugadores.map((j, i) => (
@@ -529,6 +637,12 @@ export default function App() {
       {sala?.lanzador !== myName && (
         <div style={s.notifInfo}>Esperando que el Lanzador inicie la partida...</div>
       )}
+      <div style={{ ...s.card, fontSize: 12, color: '#6b6b6b', lineHeight: 1.6 }}>
+        <strong style={{ color: '#1a1a1a' }}>Cómo se juega.</strong> Cada ronda, el <em>Lanzador</em> elige una palabra rara y
+        conoce su significado real. Los demás inventan definiciones falsas. Luego todos votan cuál creen que es la real:
+        +3 por acertar y +1 por cada voto que engañe a otro jugador.
+      </div>
+      <Btn ghost onClick={salirDeSala}>Salir de la sala</Btn>
     </div>
   )
 
@@ -546,18 +660,24 @@ export default function App() {
       if (isLanzador) return (
         <div style={s.screen}>
           <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '15%', margin: 0 }} /></div>
-          <PhaseBadge color="purple">Fase 1 — Lanzar palabra</PhaseBadge>
+          <PhaseBadge color="purple">Ronda {sala.ronda} · Fase 1 — Lanzar palabra</PhaseBadge>
           <h2 style={{ marginBottom: 4 }}>Eres el Lanzador</h2>
           <p style={{ marginBottom: 14, fontSize: 13, color: '#6b6b6b' }}>Elige una palabra del banco o escribe la tuya. Solo tú verás el significado real.</p>
           {error && <div style={s.notifWarn}>{error}</div>}
           <div style={{ ...s.label, marginBottom: 8 }}>Banco de palabras</div>
-          {bankRef.current.map(w => (
-            <button key={w.word} onClick={() => { setWordInput(w.word); setDefInput(w.def) }}
-              style={{ padding: '10px 13px', border: wordInput === w.word ? '1px solid #185fa5' : '1px solid #e0e0e0', borderRadius: 10, background: wordInput === w.word ? '#e6f1fb' : '#fff', cursor: 'pointer', textAlign: 'left', width: '100%', marginBottom: 8, fontFamily: 'Inter, sans-serif' }}>
-              <strong style={{ display: 'block', fontSize: 14, color: wordInput === w.word ? '#042c53' : '#1a1a1a', marginBottom: 2 }}>{w.word}</strong>
-              <span style={{ fontSize: 12, color: '#6b6b6b' }}>Seleccionar del banco</span>
-            </button>
-          ))}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+            {bankRef.current.map(w => (
+              <button key={w.word} data-bank="1" onClick={() => { setWordInput(w.word); setDefInput(w.def) }}
+                style={{ padding: '9px 14px', fontSize: 14, fontWeight: 600, border: wordInput === w.word ? '1px solid #185fa5' : '1px solid #e0e0e0', borderRadius: 20, background: wordInput === w.word ? '#e6f1fb' : '#fff', color: wordInput === w.word ? '#042c53' : '#1a1a1a', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+                {w.word}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => { bankRef.current = shuffle(WORD_BANK).slice(0, 8); setBankTick(t => t + 1) }}
+            style={{ background: 'none', border: 'none', color: '#185fa5', fontSize: 13, fontFamily: 'Inter, sans-serif', cursor: 'pointer', padding: '2px 0', marginBottom: 4 }}>
+            ↻ Mostrar otras palabras
+          </button>
           <div style={s.sep} />
           <div style={s.label}>Palabra elegida</div>
           <input style={s.input} value={wordInput} onChange={e => setWordInput(e.target.value)} placeholder="Escribe o selecciona arriba" maxLength={40} />
@@ -570,7 +690,7 @@ export default function App() {
       return (
         <div style={s.screen}>
           <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '15%', margin: 0 }} /></div>
-          <PhaseBadge color="blue">Fase 1 — Esperando</PhaseBadge>
+          <PhaseBadge color="blue">Ronda {sala.ronda} · Fase 1 — Esperando</PhaseBadge>
           <div style={{ ...s.wordBox, fontSize: 16, color: '#6b6b6b' }}>Esperando al Lanzador...</div>
           <div style={s.notifInfo}><strong>{sala.lanzador}</strong> está eligiendo la palabra. Aparecerá aquí cuando la lance.</div>
           <div style={s.card}>
@@ -592,7 +712,7 @@ export default function App() {
       if (isLanzador) return (
         <div style={s.screen}>
           <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '40%', margin: 0 }} /></div>
-          <PhaseBadge color="blue">Fase 2 — Definiciones recibidas</PhaseBadge>
+          <PhaseBadge color="blue">Ronda {sala.ronda} · Fase 2 — Definiciones recibidas</PhaseBadge>
           <div style={s.wordBox}>{sala.palabra}</div>
           {!allDefsIn
             ? <div style={s.notifWarn}>Esperando que todos envíen su definición...</div>
@@ -637,7 +757,7 @@ export default function App() {
       return (
         <div style={s.screen}>
           <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '40%', margin: 0 }} /></div>
-          <PhaseBadge color="blue">Fase 2 — Inventar definición</PhaseBadge>
+          <PhaseBadge color="blue">Ronda {sala.ronda} · Fase 2 — Inventar definición</PhaseBadge>
           <div style={s.wordBox}>{sala.palabra}</div>
           <div style={s.notifInfo}>Inventa un significado creíble. Solo el Lanzador lo verá.</div>
           <div style={s.card}>
@@ -672,7 +792,7 @@ export default function App() {
       if (isLanzador) return (
         <div style={s.screen}>
           <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '65%', margin: 0 }} /></div>
-          <PhaseBadge color="amber">Fase 3 — Votación</PhaseBadge>
+          <PhaseBadge color="amber">Ronda {sala.ronda} · Fase 3 — Votación</PhaseBadge>
           <div style={s.wordBox}>{sala.palabra}</div>
           <div style={s.notifWarn}>Eres el Lanzador. No puedes votar. Espera que todos voten.</div>
           <div style={s.card}>
@@ -699,12 +819,12 @@ export default function App() {
       return (
         <div style={s.screen}>
           <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '65%', margin: 0 }} /></div>
-          <PhaseBadge color="amber">Fase 3 — Votación</PhaseBadge>
+          <PhaseBadge color="amber">Ronda {sala.ronda} · Fase 3 — Votación</PhaseBadge>
           <div style={s.wordBox}>{sala.palabra}</div>
           <p style={{ marginBottom: 12, fontSize: 13, color: '#6b6b6b' }}>Vota por el significado que crees que es el <strong>real</strong>. No puedes votar por el tuyo.</p>
           {shuffledOpts.map((opt, i) => {
             const isOwn = opt.tipo === 'inventada' && opt.autor === myName
-            const isSelected = myVoteRecord ? myVoteRecord.definicion_id === opt.id : selectedDef === opt.id
+            const isSelected = myVoteRecord ? String(myVoteRecord.definicion_id) === String(opt.id) : selectedDef === opt.id
             return (
               <button key={opt.id}
                 disabled={isOwn || voted}
@@ -736,16 +856,17 @@ export default function App() {
     // ── RESULTS ──
     if (sala.fase === 'results') {
       const sorted = [...jugadores].sort((a, b) => b.score - a.score)
+      const roundPts = computeRoundPts(sala, votos, jugadores)
       return (
         <div style={s.screen}>
           <div style={s.progress}><div style={{ ...s.progress, height: '100%', background: '#1a1a1a', width: '90%', margin: 0 }} /></div>
-          <PhaseBadge color="green">Fase 4 — Resultados</PhaseBadge>
+          <PhaseBadge color="green">Ronda {sala.ronda} · Fase 4 — Resultados</PhaseBadge>
           <div style={{ ...s.wordBox, fontSize: 20, marginBottom: 12 }}>{sala.palabra}</div>
 
           {shuffledOpts.map((opt, i) => {
             const isReal = opt.tipo === 'real'
             const isLanzDef = opt.tipo === 'inventada' && opt.autor === sala.lanzador
-            const optVotos = rondaVotos.filter(v => v.definicion_id === opt.id)
+            const optVotos = rondaVotos.filter(v => String(v.definicion_id) === String(opt.id))
             return (
               <div key={opt.id} style={{
                 borderRadius: 10, padding: '12px 14px', marginBottom: 8,
@@ -843,7 +964,7 @@ export default function App() {
           </div>
         ))}
         <div style={{ marginTop: 16 }}>
-          <Btn primary onClick={() => window.location.reload()}>↺ Nueva partida</Btn>
+          <Btn primary onClick={salirDeSala}>↺ Nueva partida</Btn>
         </div>
       </div>
     )

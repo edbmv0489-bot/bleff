@@ -12,5 +12,13 @@ style.textContent = `
 `
 document.head.appendChild(style)
 
+// Aviso visible solo en modo demo (datos simulados en este navegador)
+if (process.env.REACT_APP_DEMO === '1') {
+  const bar = document.createElement('div')
+  bar.textContent = 'Modo demo · abre esta página en 3 pestañas para jugar como 3 jugadores'
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:50;background:#1a1a1a;color:#fff;font:500 12px Inter,sans-serif;text-align:center;padding:7px 10px'
+  document.body.appendChild(bar)
+}
+
 const root = ReactDOM.createRoot(document.getElementById('root'))
 root.render(<App />)
