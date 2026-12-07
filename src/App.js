@@ -100,6 +100,10 @@ function av(name, idx) {
   )
 }
 
+// Normaliza nombres (espacios sobrantes y mayúsculas) para comparar siempre igual
+const nm = x => String(x || '').trim().replace(/\s+/g, ' ').toLowerCase()
+const cleanName = x => String(x || '').trim().replace(/\s+/g, ' ')
+
 function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5) }
 
 const SESSION_KEY = 'bleff_session'
@@ -112,8 +116,13 @@ function computeRoundPts(sala, votos, jugadores) {
   if (!sala) return pts
   const opts = sala.opciones_orden || []
   const porVotante = {}
-  votos.filter(v => v.ronda === sala.ronda).forEach(v => { porVotante[v.votante] = v })
-  const votosJugadores = Object.values(porVotante).filter(v => v.votante !== sala.lanzador)
+  const canon = {}
+  jugadores.forEach(j => { canon[nm(j.nombre)] = j.nombre })
+  votos.filter(v => v.ronda === sala.ronda).forEach(v => {
+    const quien = canon[nm(v.votante)] || v.votante
+    porVotante[quien] = { ...v, votante: quien }
+  })
+  const votosJugadores = Object.values(porVotante).filter(v => nm(v.votante) !== nm(sala.lanzador))
 
   let aciertos = 0
   votosJugadores.forEach(v => {
@@ -123,7 +132,7 @@ function computeRoundPts(sala, votos, jugadores) {
     }
   })
   opts.forEach(opt => {
-    if (opt.tipo !== 'inventada' || opt.autor === sala.lanzador) return
+    if (opt.tipo !== 'inventada' || nm(opt.autor) === nm(sala.lanzador)) return
     const n = votosJugadores.filter(v => String(v.definicion_id) === String(opt.id)).length
     if (n > 0) pts[opt.autor] = (pts[opt.autor] || 0) + n
   })
@@ -283,6 +292,8 @@ export default function App() {
   const [nextLanz, setNextLanz] = useState(null)
   const [copied, setCopied] = useState(false)
   const [, setBankTick] = useState(0)
+  const [voting, setVoting] = useState(false)
+  const pendingVoteRef = useRef(null)
   const [revealing, setRevealing] = useState(false)
   const [restoring, setRestoring] = useState(() => {
     try { return !!sessionStorage.getItem(SESSION_KEY) } catch { return false }
@@ -413,9 +424,15 @@ export default function App() {
 
   // Check if I already voted
   useEffect(() => {
-    const myVote = votos.find(v => v.votante === myName && v.ronda === sala?.ronda)
-    if (myVote) setVoted(true)
-  }, [votos, myName, sala?.ronda])
+    const myVote = votos.find(v => nm(v.votante) === nm(myName) && v.ronda === sala?.ronda)
+    if (myVote) { setVoted(true); pendingVoteRef.current = null; return }
+    // Si dije que voté pero mi voto no llegó a la base de datos, lo reenvío
+    const pv = pendingVoteRef.current
+    if (pv && pv.ronda === sala?.ronda && sala?.fase === 'vote' && Date.now() - pv.at > 4000) {
+      pv.at = Date.now()
+      supabase.from('votos').insert({ sala_id: salaId, ronda: pv.ronda, votante: myName, definicion_id: pv.defId })
+    }
+  }, [votos, myName, sala?.ronda, sala?.fase, salaId])
 
   // Check if I already sent def
   useEffect(() => {
@@ -426,7 +443,9 @@ export default function App() {
   // ── ACTIONS ─────────────────────────────────────────────
 
   async function crearSala() {
-    if (!myName.trim()) { setError('Escribe tu nombre'); return }
+    const nombre = cleanName(myName)
+    if (!nombre) { setError('Escribe tu nombre'); return }
+    setMyName(nombre)
     setError('')
     setLoading(true)
     // Reintenta si el código aleatorio ya existe
@@ -434,11 +453,11 @@ export default function App() {
     let created = false
     for (let intento = 0; intento < 4 && !created; intento++) {
       code = genCode()
-      const { error: e } = await supabase.from('salas').insert({ id: code, lanzador: myName.trim(), fase: 'lobby' })
+      const { error: e } = await supabase.from('salas').insert({ id: code, lanzador: nombre, fase: 'lobby' })
       if (!e) created = true
     }
     if (!created) { setError('No se pudo crear la sala. Intenta de nuevo.'); setLoading(false); return }
-    const { error: e2 } = await supabase.from('jugadores').insert({ sala_id: code, nombre: myName.trim(), score: 0 })
+    const { error: e2 } = await supabase.from('jugadores').insert({ sala_id: code, nombre, score: 0 })
     if (e2) { setError('No se pudo crear la sala. Intenta de nuevo.'); setLoading(false); return }
     setSalaId(code)
     const { data } = await supabase.from('salas').select('*').eq('id', code).single()
@@ -448,22 +467,26 @@ export default function App() {
   }
 
   async function unirseASala() {
-    if (!myName.trim()) { setError('Escribe tu nombre'); return }
+    const nombre = cleanName(myName)
+    if (!nombre) { setError('Escribe tu nombre'); return }
+    setMyName(nombre)
     if (!joinCode.trim()) { setError('Escribe el código de sala'); return }
     setError('')
     setLoading(true)
     const code = joinCode.trim().toUpperCase()
     const { data: salaData } = await supabase.from('salas').select('*').eq('id', code).single()
     if (!salaData) { setError('Sala no encontrada'); setLoading(false); return }
-    const { data: existing } = await supabase.from('jugadores').select('*').eq('sala_id', code).eq('nombre', myName.trim())
-    if (!existing || existing.length === 0) {
+    const { data: existing } = await supabase.from('jugadores').select('*').eq('sala_id', code)
+    const yaEsta = (existing || []).find(j => nm(j.nombre) === nm(nombre))
+    if (yaEsta) setMyName(yaEsta.nombre)
+    if (!yaEsta) {
       // Un jugador nuevo solo puede entrar mientras la sala está en el lobby.
       if (salaData.fase !== 'lobby') {
         setError('Esa partida ya empezó. Solo puedes volver a entrar con el mismo nombre que usabas.')
         setLoading(false)
         return
       }
-      const { error: e } = await supabase.from('jugadores').insert({ sala_id: code, nombre: myName.trim(), score: 0 })
+      const { error: e } = await supabase.from('jugadores').insert({ sala_id: code, nombre, score: 0 })
       if (e) { setError('No se pudo entrar a la sala. Intenta de nuevo.'); setLoading(false); return }
     }
     setSalaId(code)
@@ -517,8 +540,13 @@ export default function App() {
   }
 
   async function votar(defId) {
-    if (voted) return
-    await supabase.from('votos').insert({ sala_id: salaId, ronda: sala.ronda, votante: myName, definicion_id: defId })
+    if (voted || voting) return
+    setVoting(true)
+    setError('')
+    const { error: e } = await supabase.from('votos').insert({ sala_id: salaId, ronda: sala.ronda, votante: myName, definicion_id: defId })
+    setVoting(false)
+    if (e) { setError('No se pudo registrar tu voto. Revisa tu conexión y vuelve a intentar.'); return }
+    pendingVoteRef.current = { ronda: sala.ronda, defId, at: Date.now() }
     setVoted(true)
   }
 
@@ -576,9 +604,10 @@ export default function App() {
   const nonLanzJugadores = jugadores.filter(j => j.nombre !== sala?.lanzador)
   const allDefsIn = nonLanzJugadores.every(j => rondaDefs.find(d => d.autor === j.nombre))
   // Count unique voters (avoid duplicates)
-  const uniqueVoters = [...new Set(rondaVotos.map(v => v.votante))]
-  const allVotesIn = nonLanzJugadores.length > 0 && nonLanzJugadores.every(j => uniqueVoters.includes(j.nombre))
-  const myVoteRecord = rondaVotos.find(v => v.votante === myName)
+  const uniqueVoters = [...new Set(rondaVotos.map(v => nm(v.votante)))]
+  const allVotesIn = nonLanzJugadores.length > 0 && nonLanzJugadores.every(j => uniqueVoters.includes(nm(j.nombre)))
+  const myVoteRecord = rondaVotos.find(v => nm(v.votante) === nm(myName))
+  const pendientes = nonLanzJugadores.filter(j => !uniqueVoters.includes(nm(j.nombre)))
   const medals = [1, 2, 3]
 
   // ── SCREENS ──────────────────────────────────────────────
@@ -828,7 +857,7 @@ export default function App() {
           <div style={s.card}>
             <div style={{ ...s.label, marginBottom: 10 }}>Estado de votación</div>
             {nonLanzJugadores.map((j, i) => {
-              const voted = !!rondaVotos.find(v => v.votante === j.nombre)
+              const voted = uniqueVoters.includes(nm(j.nombre))
               return (
                 <div key={j.id} style={s.row}>
                   {av(j.nombre, jugadores.indexOf(j))}
@@ -841,6 +870,16 @@ export default function App() {
           <Btn primary onClick={revelarResultados} disabled={!allVotesIn}>
             <Icon name="eye" size={18} />Revelar resultados
           </Btn>
+          {!allVotesIn && pendientes.length > 0 && (
+            <>
+              <div style={{ fontSize: 12, color: T.muted, margin: '2px 0 8px', lineHeight: 1.5 }}>
+                Si alguien ya votó y aquí sigue como pendiente, pídele que recargue la página (entrará con su mismo nombre).
+              </div>
+              <Btn ghost onClick={() => { if (window.confirm('Revelar ahora sin el voto de: ' + pendientes.map(j => j.nombre).join(', ') + '. No sumarán puntos por votar. ¿Continuar?')) revelarResultados() }}>
+                Revelar sin esperar a {pendientes.length === 1 ? pendientes[0].nombre : pendientes.length + ' jugadores'}
+              </Btn>
+            </>
+          )}
         </div>
       )
 
