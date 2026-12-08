@@ -107,6 +107,14 @@ const cleanName = x => String(x || '').trim().replace(/\s+/g, ' ')
 function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5) }
 
 const SESSION_KEY = 'bleff_session'
+// En la base de datos votos.definicion_id es UUID: la definición real necesita un UUID válido
+// (antes era el texto "__real__" y la base rechazaba el voto).
+const REAL_UUID_FALLBACK = '00000000-0000-0000-0000-000000000001'
+function esVotoReal(v, opts) {
+  const id = String(v.definicion_id)
+  if (id === '__real__' || id === REAL_UUID_FALLBACK) return true
+  return (opts || []).some(o => o.tipo === 'real' && String(o.id) === id)
+}
 
 // Puntos de la ronda calculados a partir de los votos: así todos los jugadores
 // ven lo mismo, no solo el Lanzador que revela los resultados.
@@ -126,7 +134,7 @@ function computeRoundPts(sala, votos, jugadores) {
 
   let aciertos = 0
   votosJugadores.forEach(v => {
-    if (String(v.definicion_id) === '__real__') {
+    if (esVotoReal(v, opts)) {
       pts[v.votante] = (pts[v.votante] || 0) + 3
       aciertos++
     }
@@ -530,9 +538,15 @@ export default function App() {
       if (newDef) allDefs.push(newDef)
     }
     // Build shuffled options and save to Supabase so all devices see same order
+    // La definición real se guarda como una fila más (con UUID válido) para poder votarla
+    const { data: realRow, error: realErr } = await supabase.from('definiciones')
+      .insert({ sala_id: salaId, ronda: sala.ronda, autor: '__real__', texto: sala.definicion_real, tipo: 'real' })
+      .select().single()
+    if (realErr || !realRow || !realRow.id) { setError('No se pudo armar la lista de votación. Revisa tu conexión y vuelve a intentar.'); return }
+    const realId = realRow.id
     const opts = [
       ...allDefs,
-      { id: '__real__', autor: '__real__', texto: sala.definicion_real, tipo: 'real', ronda: sala.ronda }
+      { id: realId, autor: '__real__', texto: sala.definicion_real, tipo: 'real', ronda: sala.ronda }
     ]
     const shuffled = shuffle(opts)
     await supabase.from('salas').update({ fase: 'vote', opciones_orden: shuffled }).eq('id', salaId)
@@ -891,6 +905,7 @@ export default function App() {
           <PhaseBadge color="amber">Ronda {sala.ronda} · Fase 3 — Votación</PhaseBadge>
           <div style={s.wordBox}>{sala.palabra}</div>
           <p style={{ marginBottom: 12, fontSize: 13, color: '#566079' }}>Vota por el significado que crees que es el <strong>real</strong>. No puedes votar por el tuyo.</p>
+          {error && <div style={s.notifWarn}>{error}</div>}
           {shuffledOpts.map((opt, i) => {
             const isOwn = opt.tipo === 'inventada' && opt.autor === myName
             const isSelected = myVoteRecord ? String(myVoteRecord.definicion_id) === String(opt.id) : selectedDef === opt.id
